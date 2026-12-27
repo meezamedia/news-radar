@@ -6,6 +6,7 @@ import radar
 E = radar.Engine()
 with open(os.path.join(radar.HERE, "defaults.json"), encoding="utf-8") as f:
     E.cfg.d = json.load(f)
+E.store.art = radar.matcher(E.cfg.d["art_words"])
 E.scan()
 bad = {n: h["error"] for n, h in E.health.items() if not h["ok"]}
 print(f"شغال: {len(E.health) - len(bad)}   مش شغال: {len(bad)}")

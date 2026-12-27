@@ -15,7 +15,8 @@ PORT = int(os.environ.get("RADAR_PORT", "8765"))
 UA = "Mozilla/5.0 (compatible; MashhadNewsRadar/1.0; personal news reader)"
 MAX_BYTES = 8 * 1024 * 1024
 KEEP_DAYS = 7
-VERSION = "5"
+VERSION = "6"
+TREND, ART = "ترندات مصر", "الفن المصري"
 STATUSES = ("new", "selected", "published", "rejected")
 os.makedirs(DATA, exist_ok=True)
 
@@ -28,6 +29,12 @@ class Settings:
         src = self.path if os.path.exists(self.path) else os.path.join(HERE, "defaults.json")
         with open(src, encoding="utf-8") as f:
             self.d = json.load(f)
+        with open(os.path.join(HERE, "defaults.json"), encoding="utf-8") as f:
+            new = json.load(f)
+        if self.d.get("rev", 1) < new.get("rev", 1):
+            have = {s["name"] for s in self.d["sources"]}
+            self.d["sources"] += [s for s in new["sources"] if s["name"] not in have and s.get("rev", 1) > self.d.get("rev", 1)]
+            self.d.update(sections=new["sections"], art_words=new["art_words"], rev=new["rev"])
         self.save()
 
     def save(self):
@@ -285,6 +292,31 @@ def parse_feed(root, base):
     return out
 
 
+def parse_trends(root):
+    """ترندات جوجل: كل كلمة بحث ومعاها الأخبار اللي وراها."""
+    out = []
+    for it in root.iter():
+        if local(it.tag) != "item":
+            continue
+        word = hits = date = ""
+        news = []
+        for c in it:
+            n = local(c.tag)
+            if n == "title":
+                word = clean(c.text)
+            elif n == "approx_traffic":
+                hits = clean(c.text)
+            elif n == "pubdate":
+                date = c.text or ""
+            elif n == "news_item":
+                d = {local(x.tag): clean(x.text) for x in c}
+                if d.get("news_item_title") and d.get("news_item_url"):
+                    news.append((d["news_item_title"], d["news_item_url"]))
+        for t, u in news[:3]:
+            out.append({"title": t, "link": u, "ts": parse_date(date), "trend": word, "hits": int(re.sub(r"\D", "", hits) or 0)})
+    return out
+
+
 def pick_maps(root):
     rows = []
     for i, sm in enumerate(root):
@@ -472,6 +504,8 @@ def read_url(url, known, depth=0):
                     pass
             it["title"] = it["title"] or slug_title(it["link"])
         return [i for i in items if i["title"] or i["link"] in known], "خريطة"
+    if host == "trends.google.com":
+        return parse_trends(root), "ترندات"
     return parse_feed(root, final), "RSS"
 
 
@@ -557,6 +591,10 @@ class Store:
             CREATE TABLE IF NOT EXISTS stories(id INTEGER PRIMARY KEY, status TEXT, changed REAL);
             CREATE TABLE IF NOT EXISTS drafts(story INTEGER PRIMARY KEY, body TEXT, done INTEGER);
             CREATE INDEX IF NOT EXISTS i_story ON items(story); CREATE INDEX IF NOT EXISTS i_ts ON items(ts);""")
+            cols = {c[1] for c in self.db.execute("PRAGMA table_info(items)")}
+            for name, kind in (("trend", "TEXT"), ("hits", "INTEGER"), ("trend_at", "REAL"), ("extra", "TEXT")):
+                if name not in cols:
+                    self.db.execute(f"ALTER TABLE items ADD COLUMN {name} {kind}")
             self.db.commit()
             for i, t in self.db.execute("SELECT id,title FROM items WHERE source='AP News' OR link LIKE '%filgoal.com/matches/%'").fetchall():
                 if PROMO.search(t) or self.db.execute("SELECT 1 FROM items WHERE id=? AND link LIKE '%/matches/%'", (i,)).fetchone():
@@ -603,6 +641,7 @@ class Store:
         now, new = time.time(), 0
         with self.lock:
             first = not self.db.execute("SELECT 1 FROM items WHERE source=? LIMIT 1", (src["name"],)).fetchone()
+            groups = {}
             for it in items:
                 title, link = it["title"][:300], it["link"]
                 if not title or not link.startswith(("http://", "https://")):
@@ -617,17 +656,28 @@ class Store:
                     ts = now
                 if ts < now - 3 * 86400:
                     continue
-                if self.db.execute("SELECT 1 FROM items WHERE link=?", (link,)).fetchone():
+                word = it.get("trend")
+                old = self.db.execute("SELECT story FROM items WHERE link=?", (link,)).fetchone()
+                if old:
+                    if word:
+                        self.db.execute("UPDATE items SET trend=?,hits=?,trend_at=? WHERE link=?", (word, it["hits"], now, link))
+                        groups.setdefault(word, old[0])
+                    elif src.get("tag"):
+                        self.db.execute("UPDATE items SET extra=? WHERE link=?", (src["section"], link))
                     continue
                 tk = tokens(title)
-                story = self.match(tk, ts)
+                story = groups.get(word) if word else None
+                if story is None:
+                    story = self.match(tk, ts)
                 fresh = int(not first and ts > now - 3 * 3600)
-                cur = self.db.execute("INSERT INTO items(link,title,source,section,ts,dated,seen,story,fresh) VALUES(?,?,?,?,?,?,?,?,?)",
-                                      (link, title, src["name"], src["section"], ts, int(dated), now, story, fresh))
+                cur = self.db.execute("INSERT INTO items(link,title,source,section,ts,dated,seen,story,fresh,trend,hits,trend_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                                      (link, title, src["name"], src["section"], ts, int(dated), now, story, fresh, word, it.get("hits"), now if word else None))
                 if story is None:
                     story = cur.lastrowid
                     self.db.execute("UPDATE items SET story=? WHERE id=?", (story, story))
                     self.db.execute("INSERT OR REPLACE INTO stories VALUES(?,?,?)", (story, "new", now))
+                if word:
+                    groups.setdefault(word, story)
                 self.lead(story, tk, ts)
                 new += 1
             self.db.commit()
@@ -641,6 +691,8 @@ class Store:
             self.db.execute("DELETE FROM drafts WHERE story NOT IN (SELECT id FROM stories)")
             self.db.commit()
             self.index()
+
+    art = staticmethod(lambda title: [])
 
     def stories(self, status=None, hours=48):
         with self.lock:
@@ -661,8 +713,19 @@ class Store:
                     src.append(r["source"])
                     links.append({"source": r["source"], "link": r["link"], "title": r["title"]})
             last = its[-1]
+            secs = list(dict.fromkeys([r["section"] for r in its if r["section"] != TREND] + [r["extra"] for r in its if r["extra"]]))
+            hot = max((r for r in its if r["trend"] and r["trend_at"] and r["trend_at"] > time.time() - 86400), key=lambda r: r["hits"] or 0, default=None)
+            if ART not in secs and any(re.search("[\u0600-\u06ff]", r["title"]) and self.art(r["title"]) for r in its):
+                secs.insert(0, ART)
+            elif ART in secs:
+                secs.remove(ART)
+                secs.insert(0, ART)
+            if hot:
+                secs.append(TREND)
+            secs = secs or [TREND]
             out.append({"id": sid, "title": its[0]["title"], "link": its[0]["link"], "ts": last["ts"], "seen": max(r["seen"] for r in its),
-                        "dated": bool(last["dated"]), "sections": list(dict.fromkeys(r["section"] for r in its)),
+                        "dated": bool(last["dated"]), "sections": secs,
+                        "trend": hot["trend"] if hot else "", "hits": (hot["hits"] or 0) if hot else 0,
                         "sources": links, "status": its[0]["status"], "fresh": any(r["fresh"] for r in its)})
         out.sort(key=lambda x: x["ts"], reverse=True)
         return out
@@ -689,6 +752,7 @@ class Engine:
     def __init__(self, folder=DATA):
         os.makedirs(folder, exist_ok=True)
         self.cfg, self.store = Settings(folder), Store(folder)
+        self.store.art = matcher(self.cfg.d.get("art_words", []))
         self.health, self.good = {}, {}
         self.wake, self.busy, self.last = threading.Event(), False, 0
         self.one = threading.Lock()
@@ -734,9 +798,9 @@ class Engine:
             r["watch"], r["urgent"] = watch(r["title"]), urgent(r["title"])
             if r["urgent"] and r["fresh"] and r["status"] == "new":
                 alerts.append({"id": r["id"], "title": r["title"], "source": r["sources"][0]["source"]})
-            if text and text not in norm(" ".join([r["title"]] + [s["source"] for s in r["sources"]])):
+            if text and text not in norm(" ".join([r["title"], r["trend"]] + [s["source"] for s in r["sources"]])):
                 continue
-            if multi and len(r["sources"]) < 2:
+            if multi and sum(s["source"] != "ترند جوجل" for s in r["sources"]) < 2:
                 continue
             if only == "watch" and not (r["watch"] or r["urgent"]):
                 continue
@@ -746,6 +810,8 @@ class Engine:
             if g("section") and g("section") not in r["sections"]:
                 continue
             res.append(r)
+        if g("section") == TREND:
+            res.sort(key=lambda r: -r["hits"])
         bad = [n for n, h in self.health.items() if not h["ok"]]
         return {"items": res[:300], "total": len(res), "counts": counts, "alerts": alerts[:20], "busy": self.busy,
                 "last": self.last, "bad": len(bad), "minutes": self.cfg.d.get("minutes", 5)}

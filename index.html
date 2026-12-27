@@ -59,6 +59,7 @@ table{width:100%;border-collapse:collapse}td,th{text-align:start;padding:9px 8px
 #qr{width:240px;height:240px;border-radius:10px;display:block;margin:6px 0 14px;image-rendering:pixelated}#phone ol{padding-inline-start:22px;margin:0 0 12px}#phone li{margin:6px 0}
 #shot{position:fixed;inset:0;z-index:9;background:#0b0910;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}#shot p{margin:0}#shot img{max-width:100%;max-height:74vh;min-height:0;-webkit-touch-callout:default;-webkit-user-select:auto}#shot .btn{color:#1d1828;background:#fff}
 @media(max-width:800px){header{position:static;gap:10px}.tabs{overflow-x:auto;width:100%;order:3}.tabs button{white-space:nowrap;padding:9px 12px}.state{font-size:13px}#pages button{padding:7px 11px}.acts .btn{padding:7px 12px}#cv{max-height:56vh}.btn{min-height:40px}#toast{inset-inline:14px;max-width:none}}
+.tr{background:var(--soft);color:var(--ac);font-weight:600;border-radius:6px;padding:0 8px}
 </style></head><body>
 <header><h1>راصد الأخبار</h1><div class="seg" id="pages" role="group" aria-label="الصفحة"><button data-p="mashhad">المشهد</button><button data-p="estefham">إستفهام؟</button><button data-p="scene">The Scene</button></div>
 <div class="tabs" role="tablist"><button role="tab" data-tab="news" aria-selected="true">الأخبار</button><button role="tab" data-tab="studio" aria-selected="false">التصميم</button><button role="tab" data-tab="sources" aria-selected="false">المصادر</button><button role="tab" data-tab="words" aria-selected="false">الكلمات والتنبيهات</button><button role="tab" data-tab="phone" aria-selected="false">الموبايل</button></div>
@@ -120,7 +121,8 @@ function alertAll(l){const n=l.filter(a=>!told.has(page+a.id));if(!n.length)retu
  toast('عاجل: '+n[0].title);if(window.Notification&&Notification.permission==='granted')n.slice(0,3).forEach(a=>{const x=new Notification('عاجل: '+a.source,{body:a.title,tag:page+a.id,dir:'auto'});x.onclick=()=>{window.focus();x.close()}})}
 function row(r){const set=(s,m)=>safe(async()=>{await api('status',{id:r.id,status:s});toast(m);await load()});
  const b=(t,f,c='')=>el('button',{className:'btn '+c,textContent:t,onclick:f});
- const n=r.sources.length,meta=el('div',{className:'meta'},el('span',{textContent:r.sections.join('، ')}));
+ const n=r.sources.filter(s=>s.source!=='ترند جوجل').length,meta=el('div',{className:'meta'},el('span',{textContent:r.sections.join('، ')}));
+ if(r.trend)meta.append(el('span',{className:'tr',textContent:`ترند: ${r.trend}`+(r.hits?`، ${r.hits.toLocaleString('en')}+ بحث`:'')}));
  if(n>1)meta.append(el('span',{className:'multi',textContent:n===2?'مصدرين':n<11?n+' مصادر':n+' مصدر'}));
  r.sources.forEach(s=>{const a=link(s.link,s.source);a.title=s.title;meta.append(a)});
  if(r.urgent.length)meta.append(el('span',{className:'u',textContent:'عاجل: '+r.urgent.join('، ')}));
