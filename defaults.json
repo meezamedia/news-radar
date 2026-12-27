@@ -1,0 +1,303 @@
+{
+ "minutes": 5,
+ "sections": [
+  "أخبار مصر",
+  "أخبار العالم",
+  "الوطن العربي",
+  "السياسة والتنمية",
+  "الكورة المصرية",
+  "الرياضة العالمية",
+  "الفن العربي",
+  "الفن العالمي",
+  "التكنولوجيا",
+  "الاقتصاد",
+  "الأخبار الإيجابية"
+ ],
+ "watch": [
+  "الأهلي",
+  "الزمالك",
+  "محمد صلاح",
+  "سعر الدولار",
+  "سعر الذهب",
+  "السيسي",
+  "مدبولي"
+ ],
+ "urgent": [
+  "عاجل",
+  "وفاة",
+  "زلزال",
+  "انفجار",
+  "استقالة"
+ ],
+ "sources": [
+  {
+   "name": "اليوم السابع",
+   "section": "أخبار مصر",
+   "home": "https://www.youm7.com/",
+   "urls": [
+    "https://www.youm7.com/rss/SectionRss?SectionID=203",
+    "https://www.youm7.com/rss/SectionRss?SectionID=65"
+   ],
+   "on": true
+  },
+  {
+   "name": "مصراوي",
+   "section": "أخبار مصر",
+   "home": "https://www.masrawy.com/",
+   "urls": [
+    "https://www.masrawy.com/rss/feed/25/"
+   ],
+   "on": true
+  },
+  {
+   "name": "القاهرة 24",
+   "section": "أخبار مصر",
+   "home": "https://www.cairo24.com/",
+   "urls": [
+    "https://www.cairo24.com/newsmap.xml"
+   ],
+   "on": true
+  },
+  {
+   "name": "المصري اليوم",
+   "section": "أخبار مصر",
+   "home": "https://www.almasryalyoum.com/",
+   "urls": [
+    "https://www.almasryalyoum.com/rss/rssfeeds"
+   ],
+   "on": true
+  },
+  {
+   "name": "BBC عربي",
+   "section": "أخبار العالم",
+   "home": "https://www.bbc.com/arabic",
+   "urls": [
+    "https://feeds.bbci.co.uk/arabic/rss.xml"
+   ],
+   "on": true
+  },
+  {
+   "name": "AP News",
+   "section": "أخبار العالم",
+   "home": "https://apnews.com/",
+   "urls": [],
+   "on": true
+  },
+  {
+   "name": "Reuters",
+   "section": "أخبار العالم",
+   "home": "https://www.reuters.com/",
+   "urls": [],
+   "on": true
+  },
+  {
+   "name": "فرانس 24",
+   "section": "أخبار العالم",
+   "home": "https://www.france24.com/ar/",
+   "urls": [
+    "https://www.france24.com/ar/rss"
+   ],
+   "on": true
+  },
+  {
+   "name": "العربية",
+   "section": "الوطن العربي",
+   "home": "https://www.alarabiya.net/",
+   "urls": [
+    "https://www.alarabiya.net/ar-news-sitemap.xml"
+   ],
+   "on": true
+  },
+  {
+   "name": "سكاي نيوز عربية",
+   "section": "الوطن العربي",
+   "home": "https://www.skynewsarabia.com/",
+   "urls": [
+    "https://www.skynewsarabia.com/rss"
+   ],
+   "on": true
+  },
+  {
+   "name": "الشرق للأخبار",
+   "section": "الوطن العربي",
+   "home": "https://asharq.com/",
+   "urls": [
+    "https://asharq.com/sitemap.xml"
+   ],
+   "on": true
+  },
+  {
+   "name": "رئاسة الجمهورية",
+   "section": "السياسة والتنمية",
+   "home": "https://www.presidency.eg/ar/",
+   "urls": [],
+   "on": true
+  },
+  {
+   "name": "مجلس الوزراء",
+   "section": "السياسة والتنمية",
+   "home": "https://www.cabinet.gov.eg/",
+   "urls": [],
+   "on": true
+  },
+  {
+   "name": "FilGoal",
+   "section": "الكورة المصرية",
+   "home": "https://www.filgoal.com/",
+   "urls": [
+    "https://www.filgoal.com/sitemaps/listurls_sectionId_1_number_200.xml"
+   ],
+   "on": true
+  },
+  {
+   "name": "يلا كورة",
+   "section": "الكورة المصرية",
+   "home": "https://www.yallakora.com/",
+   "urls": [
+    "https://www.yallakora.com/feed/sitemap?type=latestnews"
+   ],
+   "on": true
+  },
+  {
+   "name": "ESPN",
+   "section": "الرياضة العالمية",
+   "home": "https://www.espn.com/",
+   "urls": [
+    "https://www.espn.com/espn/rss/news"
+   ],
+   "on": true
+  },
+  {
+   "name": "CAF",
+   "section": "الرياضة العالمية",
+   "home": "https://www.cafonline.com/",
+   "urls": [],
+   "on": true
+  },
+  {
+   "name": "UEFA",
+   "section": "الرياضة العالمية",
+   "home": "https://www.uefa.com/",
+   "urls": [
+    "https://www.uefa.com/rssfeed/news/rss.xml"
+   ],
+   "on": true
+  },
+  {
+   "name": "FIFA",
+   "section": "الرياضة العالمية",
+   "home": "https://www.fifa.com/",
+   "urls": [],
+   "on": true
+  },
+  {
+   "name": "ET بالعربي",
+   "section": "الفن العربي",
+   "home": "https://www.etbilarabi.com/",
+   "urls": [],
+   "on": true
+  },
+  {
+   "name": "في الفن",
+   "section": "الفن العربي",
+   "home": "https://www.filfan.com/",
+   "urls": [
+    "https://www.filfan.com/extra/googleNewsSiteMap?sectionId=56&pagesize=50"
+   ],
+   "on": true
+  },
+  {
+   "name": "People",
+   "section": "الفن العالمي",
+   "home": "https://people.com/",
+   "urls": [],
+   "on": true
+  },
+  {
+   "name": "Deadline",
+   "section": "الفن العالمي",
+   "home": "https://deadline.com/",
+   "urls": [
+    "https://deadline.com/feed/"
+   ],
+   "on": true
+  },
+  {
+   "name": "Variety",
+   "section": "الفن العالمي",
+   "home": "https://variety.com/",
+   "urls": [
+    "https://variety.com/feed/"
+   ],
+   "on": true
+  },
+  {
+   "name": "WIRED",
+   "section": "التكنولوجيا",
+   "home": "https://www.wired.com/",
+   "urls": [
+    "https://www.wired.com/feed/rss"
+   ],
+   "on": true
+  },
+  {
+   "name": "The Verge",
+   "section": "التكنولوجيا",
+   "home": "https://www.theverge.com/",
+   "urls": [
+    "https://www.theverge.com/rss/index.xml"
+   ],
+   "on": true
+  },
+  {
+   "name": "TechCrunch",
+   "section": "التكنولوجيا",
+   "home": "https://techcrunch.com/",
+   "urls": [
+    "https://techcrunch.com/feed/"
+   ],
+   "on": true
+  },
+  {
+   "name": "CNBC عربية",
+   "section": "الاقتصاد",
+   "home": "https://www.cnbcarabia.com/",
+   "urls": [],
+   "on": true
+  },
+  {
+   "name": "اقتصاد الشرق",
+   "section": "الاقتصاد",
+   "home": "https://asharqbusiness.com/",
+   "urls": [],
+   "on": true
+  },
+  {
+   "name": "Bloomberg",
+   "section": "الاقتصاد",
+   "home": "https://www.bloomberg.com/",
+   "urls": [
+    "https://feeds.bloomberg.com/markets/news.rss"
+   ],
+   "on": true
+  },
+  {
+   "name": "Positive News",
+   "section": "الأخبار الإيجابية",
+   "home": "https://www.positive.news/",
+   "urls": [
+    "https://www.positive.news/feed/"
+   ],
+   "on": true
+  },
+  {
+   "name": "Good News Network",
+   "section": "الأخبار الإيجابية",
+   "home": "https://www.goodnewsnetwork.org/",
+   "urls": [
+    "https://www.goodnewsnetwork.org/feed/"
+   ],
+   "on": true
+  }
+ ]
+}
