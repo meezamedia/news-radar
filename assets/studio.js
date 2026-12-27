@@ -139,9 +139,14 @@ ${$('#details').value.trim()?'\nالتفاصيل:\n'+$('#details').value.trim()+
 العنوان: 
 السطر الصغير: (اسم صاحب الكلام لو اقتباس، غير كده سيبه فاضي)
 ${page==='scene'?'الجملة الصفرا: (من 2 إلى 5 كلمات تختم العنوان، من غير أي معلومة جديدة)\n':''}${page==='estefham'?'الصفة: (صفة صاحب الكلام لو مكتوبة في الخبر، زي فنان أو لاعب، غير كده سيبها فاضية)\n':''}الكابشن: `}
-function readReply(t){const g={},re=/^[\s*#_>-]*(النوع|العنوان|السطر الصغير|الصفة|الجملة الصفرا|الكابشن)[\s*_]*[:：][ \t]*(?:\*\*)?/gm;let m,last=null,at=0;t=t.replace(/\r/g,'');
- while(m=re.exec(t)){if(last)g[last]=t.slice(at,m.index);last=m[1];at=re.lastIndex}if(last)g[last]=t.slice(at);
- if(!g['العنوان'])return false;const c=k=>(g[k]||'').trim().replace(/\*\*/g,'*');
+/* بيفهم الرد حتى لو السطور لزقت في بعض وقت النسخ من الموبايل، أو جه من غير أسماء الخانات */
+const LABELS=[['النوع','النوع|نوع الخبر'],['العنوان','العنوان(?: الرئيسي)?'],['الجملة الصفرا','الجمل[ةه] الصفرا[ءى]?(?: الكبيرة)?'],['السطر الصغير','السطر الصغير|اسم صاحب الكلام'],['الصفة','الصف[ةه]'],['الكابشن','الكابشن|كابشن|الوصف']];
+function splitReply(t){t=t.replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'').replace(/[\u00a0\u2028\u2029]/g,m=>m==='\u00a0'?' ':'\n').replace(/\r\n?/g,'\n').replace(/^\s*```\w*\s*$/gm,'').trim();
+ const hits=[];for(const[k,p]of LABELS){const m=new RegExp('(^|\\s)[*#_>\\-•\\d.)]*\\s*(?:'+p+')[ \\t]*(?:\\*\\*|__)?[ \\t]*(?:[:：][ \\t]*(?:\\*\\*|__)?|(?=\\n))','m').exec(t);if(m)hits.push({k,a:m.index,b:m.index+m[0].length})}
+ hits.sort((x,y)=>x.a-y.a);const g={};hits.forEach((h,i)=>g[h.k]=t.slice(h.b,hits[i+1]?hits[i+1].a:t.length));
+ if(!(g['العنوان']||'').trim()){const l=t.slice(0,hits.find(h=>h.k==='الكابشن')?.a??t.length).replace(/(^|\n)\s*(?:النوع)[^\n]*/,'').trim().split(/\n+/).filter(x=>x.trim());if(!l.length)return null;g['العنوان']=l[0];if(!g['الكابشن'])g['الكابشن']=t.slice(t.indexOf(l[0])+l[0].length)}
+ return g}
+function readReply(t){const g=splitReply(t);if(!g)return false;const c=k=>(g[k]||'').trim().replace(/\*\*/g,'*');
  kind=/عاجل/.test(c('النوع'))?'urgent':/اقتباس/.test(c('النوع'))?'quote':'news';$('#head').value=c('العنوان');const s=k=>{const v=c(k).replace(/\*/g,'');return/^\(|^(فاضي|فاضية|لا يوجد|-+)$/.test(v)?'':v};$('#small').value=s('السطر الصغير');$('#role').value=s('الصفة');if(page==='scene')$('#punch').value=s('الجملة الصفرا');if(g['الكابشن'])$('#caption').value=(g['الكابشن']||'').trim().replace(/\*\*/g,'');sync();later();return true}
 
 F.forEach(k=>$('#'+k).addEventListener('input',()=>{draw();later()}));$('#dark').oninput=draw;$('#zoom').oninput=()=>{if(P[act])P[act].zoom=+$('#zoom').value;draw()};
@@ -154,7 +159,9 @@ let d=null;cv.onpointerdown=e=>{if(!pic)return;focus(half(e));d={x:e.clientX,y:e
 cv.onpointermove=e=>{if(!d)return;const[W,H]=S[size],r=cv.getBoundingClientRect(),k=Math.max(W/r.width,H/r.height),b=box(act),p=P[act],q=v=>Math.min(1,Math.max(0,v));if(b.w0-b.w<-1)p.x=q(d.p.x+(e.clientX-d.x)*k/(b.w0-b.w));if(RH-b.h<-1)p.y=q(d.p.y+(e.clientY-d.y)*k/(RH-b.h));draw()};cv.onpointerup=cv.onpointercancel=()=>d=null;
 $('#ask').onclick=safe(async()=>{if(!story&&!$('#head').value.trim())throw Error('اكتب الخبر في العنوان الأول');await copy(prompt());toast('اتنسخ. الصقه في ChatGPT أو Claude')});
 $('#reply').oninput=e=>{if(e.target.value.trim()&&readReply(e.target.value)){e.target.value='';toast('اتملى التصميم والكابشن. راجعهم')}};
-$('#reply').addEventListener('paste',()=>setTimeout(()=>{if($('#reply').value.trim())toast('الرد مش بالشكل المطلوب. اطلب منه يلتزم بالشكل، أو انقل الكلام بنفسك')},60));
+$('#reply').addEventListener('paste',()=>setTimeout(()=>{if($('#reply').value.trim())toast('ما لقيتش كلام في الرد. انسخه تاني')},60));
+if(isSecureContext&&navigator.clipboard?.readText){$('#pst').hidden=false;$('#pst').onclick=async()=>{let t;try{t=await navigator.clipboard.readText()}catch{return toast('اضغط مطوّل في الخانة واختار لصق')}
+ if(/^إنت محرر أخبار/.test(t.trim()))return toast('ده طلب الصياغة نفسه. انسخ رد ChatGPT الأول');toast(t.trim()&&readReply(t)?'اتملى التصميم والكابشن. راجعهم':'مفيش كلام منسوخ')}}
 $('#cpcap').onclick=safe(async()=>{if(!$('#caption').value.trim())throw Error('الكابشن لسه فاضي');await copy($('#caption').value);toast('اتنسخ الكابشن')});
 $('#dl').onclick=safe(async()=>{if(!$('#head').value.trim())throw Error('اكتب العنوان الأول');if(kind==='quote'&&!$('#small').value.trim())throw Error('اكتب اسم صاحب الكلام');await boot;draw();
  if(onPhone&&touch){$('#shot img').src=cv.toDataURL('image/png');$('#shot').hidden=false;const b=await new Promise(r=>cv.toBlob(r,'image/png')),f=new File([b],page+'-'+Date.now()+'.png',{type:'image/png'}),can=!!(navigator.canShare&&navigator.canShare({files:[f]}));$('#share').hidden=!can;
