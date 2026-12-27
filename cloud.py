@@ -29,7 +29,7 @@ shutil.copytree(os.path.join(radar.HERE, "assets"), os.path.join(out, "assets"))
 with open(os.path.join(radar.HERE, "index.html"), encoding="utf-8") as f:
     page = f.read()
 page = page.replace("<!--cloud-->", '<script src="assets/cloud.js"></script>').replace("<head>", '<head><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">', 1)
-for name in ("cloud.js", "studio.js"):  # عشان المتصفح ياخد آخر نسخة على طول
+for name in ("cloud.js", "studio.js", "frames.js"):  # عشان المتصفح ياخد آخر نسخة على طول
     with open(os.path.join(radar.HERE, "assets", name), "rb") as f:
         page = page.replace(f'src="assets/{name}"', f'src="assets/{name}?v={hashlib.sha1(f.read()).hexdigest()[:8]}"')
 with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as f:
