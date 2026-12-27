@@ -379,6 +379,12 @@ def split_date(txt):
         unit = {"دقيق": 60, "ساع": 3600, "يوم": 86400, "أيام": 86400, "ايام": 86400}.get(m[2], 7 * 86400)
         two = 2 if re.search(r"منذ\s*:?\s*(يومين|ساعتين|دقيقتين)", m[0]) else 1
         return txt[:m.start()].strip(), time.time() - int(m[1] or two) * unit
+    m = re.search(r"\s+(\d{1,2})\s+(" + "|".join(MONTHS) + r"),?\s+(20\d\d)$", txt)
+    if m and len(txt[:m.start()].split()) >= 5:
+        try:
+            return txt[:m.start()].strip(), datetime(int(m[3]), MONTHS[m[2]], int(m[1]), 12).timestamp()
+        except ValueError:
+            pass
     m = LEAD_DATE.match(txt)
     if not m:
         return txt, None
@@ -436,7 +442,7 @@ def site(url):
     return re.sub(r"^(www|m|ar)\.", "", urllib.parse.urlsplit(url).netloc.lower())
 
 
-PROMO = re.compile(r"newsletter|personalization engine|^the (morning|afternoon) wire\b|sign up (for|to)|النشرة البريدية|اشترك (في|الآن)|^رئيس (مجلس|التحرير)", re.I)
+PROMO = re.compile(r"newsletter|personalization engine|^the (morning|afternoon) wire\b|sign up (for|to)|النشرة البريدية|اشترك (في|الآن)|^رئيس (مجلس|التحرير)|\sالمدة:|حقوق الطبع|©", re.I)
 
 
 def headlines(page, base):
@@ -610,7 +616,8 @@ class Store:
                 if name not in cols:
                     self.db.execute(f"ALTER TABLE items ADD COLUMN {name} {kind}")
             self.db.commit()
-            self.db.execute("DELETE FROM items WHERE source='أخبار النجوم' OR title LIKE '%الاضافة منذ%'")
+            self.db.execute("DELETE FROM items WHERE source='أخبار النجوم' OR title LIKE '%الاضافة منذ%' OR title LIKE '% المدة: %' OR title LIKE '%حقوق الطبع%'"
+                            " OR (source='إعلام دوت كوم' AND title GLOB '*[0-9], 20[0-9][0-9]') OR title LIKE '%ديسمبر, 2026'")
             self.db.execute("UPDATE items SET extra=NULL")
             for i, t in self.db.execute("SELECT id,title FROM items WHERE source='AP News' OR link LIKE '%filgoal.com/matches/%'").fetchall():
                 if PROMO.search(t) or self.db.execute("SELECT 1 FROM items WHERE id=? AND link LIKE '%/matches/%'", (i,)).fetchone():
