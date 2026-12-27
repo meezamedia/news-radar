@@ -326,6 +326,23 @@ def parse_urlset(root):
     return out[:60]
 
 
+MONTHS = {m: i for i, ms in enumerate(("يناير", "فبراير", "مارس", "أبريل ابريل إبريل", "مايو", "يونيو", "يوليو", "أغسطس اغسطس",
+                                       "سبتمبر", "أكتوبر اكتوبر", "نوفمبر", "ديسمبر"), 1) for m in ms.split()}
+LEAD_DATE = re.compile(r"^\s*(\d{1,2})\s+(" + "|".join(MONTHS) + r")\s+(20\d\d)(?:\s+(\d{1,2}):(\d\d))?\s+")
+
+
+def split_date(txt):
+    """بعض المواقع تكتب التاريخ قبل العنوان: نفصله ونستخدمه كوقت للخبر."""
+    m = LEAD_DATE.match(txt)
+    if not m:
+        return txt, None
+    try:
+        d = datetime(int(m[3]), MONTHS[m[2]], int(m[1]), int(m[4] or 12), int(m[5] or 0))
+        return txt[m.end():].strip(), d.timestamp()
+    except ValueError:
+        return txt, None
+
+
 class Page(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -385,10 +402,11 @@ def headlines(page, base):
                 continue
         except ValueError:
             continue
+        txt, ts = split_date(txt)
         if link in seen or len(urllib.parse.urlsplit(link).path) < 6 or not 25 <= len(txt) <= 220 or len(txt.split()) < 5 or PROMO.search(txt):
             continue
         seen.add(link)
-        out.append({"title": txt, "link": link, "ts": None})
+        out.append({"title": txt, "link": link, "ts": ts})
     return out[:50]
 
 
@@ -486,7 +504,9 @@ def fetch_source(src, known, last_good=None):
         tried.add(u)
         try:
             items, how = read_url(u, known)
-            if items:
+            if items and all(i["ts"] and i["ts"] < time.time() - 3 * 86400 for i in items):
+                err = err or ValueError("آخر خبر في المصدر ده قديم")
+            elif items:
                 return items, how, u
         except Exception as e:
             err = err or e
@@ -588,6 +608,10 @@ class Store:
                 if not title or not link.startswith(("http://", "https://")):
                     continue
                 ts = it["ts"]
+                if ts and ts > now + 300:  # موقع يكتب توقيت القاهرة على أنه توقيت عالمي
+                    shift = datetime.now().astimezone().utcoffset().total_seconds()
+                    if shift > 0 and ts - shift <= now + 300:
+                        ts -= shift
                 dated = bool(ts and ts <= now + 300)
                 if not dated:
                     ts = now
