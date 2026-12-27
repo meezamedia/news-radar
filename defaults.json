@@ -334,15 +334,6 @@
    "tag": true
   },
   {
-   "name": "أخبار النجوم",
-   "section": "الفن المصري",
-   "home": "https://akhbarelyom.com/Editors/EditorNews/724/1/أخبار-النجوم",
-   "urls": [],
-   "on": true,
-   "rev": 2,
-   "tag": true
-  },
-  {
    "name": "الشروق فن",
    "section": "الفن المصري",
    "home": "https://www.shorouknews.com/art",
@@ -365,14 +356,13 @@
   },
   {
    "name": "إعلام دوت كوم",
-   "section": "الفن المصري",
+   "section": "ترندات مصر",
    "home": "https://www.e3lam.com/",
    "urls": [
     "https://www.e3lam.com/feed/"
    ],
    "on": true,
-   "rev": 2,
-   "tag": true
+   "rev": 2
   }
  ],
  "rev": 2,

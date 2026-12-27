@@ -121,8 +121,9 @@ function alertAll(l){const n=l.filter(a=>!told.has(page+a.id));if(!n.length)retu
  toast('عاجل: '+n[0].title);if(window.Notification&&Notification.permission==='granted')n.slice(0,3).forEach(a=>{const x=new Notification('عاجل: '+a.source,{body:a.title,tag:page+a.id,dir:'auto'});x.onclick=()=>{window.focus();x.close()}})}
 function row(r){const set=(s,m)=>safe(async()=>{await api('status',{id:r.id,status:s});toast(m);await load()});
  const b=(t,f,c='')=>el('button',{className:'btn '+c,textContent:t,onclick:f});
- const n=r.sources.filter(s=>s.source!=='ترند جوجل').length,meta=el('div',{className:'meta'},el('span',{textContent:r.sections.join('، ')}));
+ const n=r.outlets||1,meta=el('div',{className:'meta'},el('span',{textContent:r.sections.join('، ')}));
  if(r.trend)meta.append(el('span',{className:'tr',textContent:`ترند: ${r.trend}`+(r.hits?`، ${r.hits.toLocaleString('en')}+ بحث`:'')}));
+ else if(r.buzz)meta.append(el('span',{className:'tr',textContent:'متداول'}));
  if(n>1)meta.append(el('span',{className:'multi',textContent:n===2?'مصدرين':n<11?n+' مصادر':n+' مصدر'}));
  r.sources.forEach(s=>{const a=link(s.link,s.source);a.title=s.title;meta.append(a)});
  if(r.urgent.length)meta.append(el('span',{className:'u',textContent:'عاجل: '+r.urgent.join('، ')}));

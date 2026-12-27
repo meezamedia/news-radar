@@ -363,8 +363,22 @@ MONTHS = {m: i for i, ms in enumerate(("يناير", "فبراير", "مارس",
 LEAD_DATE = re.compile(r"^\s*(\d{1,2})\s+(" + "|".join(MONTHS) + r")\s+(20\d\d)(?:\s+(\d{1,2}):(\d\d))?\s+")
 
 
+AGO = re.compile(r"\s*الا?ضافة منذ\s*:?\s*(\d+)?\s*(دقيق|ساع|يوم|أيام|ايام|أسبوع|اسبوع|أسابيع|شهر|أشهر|سن)\S*.*$")
+BUZZ = re.compile(r"تريند|ترند|(?:يثير|تثير|أثار|أثارت|يشعل|تشعل|أشعل|أشعلت) (?:الجدل|جدل|ضجة|السوشيال|مواقع التواصل|غضب)|جدل واسع|ضجة|السوشيال ميديا|رواد مواقع التواصل|حقيقة الفيديو المتداول|فيديو متداول|يحسم الجدل|تحسم الجدل")
+
+
+def outlet(name):
+    return name.removesuffix(" فن")
+
+
 def split_date(txt):
-    """بعض المواقع تكتب التاريخ قبل العنوان: نفصله ونستخدمه كوقت للخبر."""
+    """بعض المواقع تكتب التاريخ مع العنوان: نفصله ونستخدمه كوقت للخبر."""
+    txt = re.sub(r"^[\s:>|•–-]+", "", txt)
+    m = AGO.search(txt)
+    if m:
+        unit = {"دقيق": 60, "ساع": 3600, "يوم": 86400, "أيام": 86400, "ايام": 86400}.get(m[2], 7 * 86400)
+        two = 2 if re.search(r"منذ\s*:?\s*(يومين|ساعتين|دقيقتين)", m[0]) else 1
+        return txt[:m.start()].strip(), time.time() - int(m[1] or two) * unit
     m = LEAD_DATE.match(txt)
     if not m:
         return txt, None
@@ -422,7 +436,7 @@ def site(url):
     return re.sub(r"^(www|m|ar)\.", "", urllib.parse.urlsplit(url).netloc.lower())
 
 
-PROMO = re.compile(r"newsletter|personalization engine|^the (morning|afternoon) wire\b|sign up (for|to)|النشرة البريدية|اشترك (في|الآن)", re.I)
+PROMO = re.compile(r"newsletter|personalization engine|^the (morning|afternoon) wire\b|sign up (for|to)|النشرة البريدية|اشترك (في|الآن)|^رئيس (مجلس|التحرير)", re.I)
 
 
 def headlines(page, base):
@@ -596,6 +610,8 @@ class Store:
                 if name not in cols:
                     self.db.execute(f"ALTER TABLE items ADD COLUMN {name} {kind}")
             self.db.commit()
+            self.db.execute("DELETE FROM items WHERE source='أخبار النجوم' OR title LIKE '%الاضافة منذ%'")
+            self.db.execute("UPDATE items SET extra=NULL")
             for i, t in self.db.execute("SELECT id,title FROM items WHERE source='AP News' OR link LIKE '%filgoal.com/matches/%'").fetchall():
                 if PROMO.search(t) or self.db.execute("SELECT 1 FROM items WHERE id=? AND link LIKE '%/matches/%'", (i,)).fetchone():
                     self.db.execute("DELETE FROM items WHERE id=?", (i,))
@@ -657,12 +673,14 @@ class Store:
                 if ts < now - 3 * 86400:
                     continue
                 word = it.get("trend")
-                old = self.db.execute("SELECT story FROM items WHERE link=?", (link,)).fetchone()
+                old = self.db.execute("SELECT story,section FROM items WHERE link=?", (link,)).fetchone()
                 if old:
                     if word:
                         self.db.execute("UPDATE items SET trend=?,hits=?,trend_at=? WHERE link=?", (word, it["hits"], now, link))
                         groups.setdefault(word, old[0])
-                    elif src.get("tag"):
+                    elif src["section"] != ART and old[1] == ART and not self.art(title):
+                        self.db.execute("UPDATE items SET section=?,source=? WHERE link=?", (src["section"], src["name"], link))
+                    elif src.get("tag") and self.art(title):
                         self.db.execute("UPDATE items SET extra=? WHERE link=?", (src["section"], link))
                     continue
                 tk = tokens(title)
@@ -720,12 +738,16 @@ class Store:
             elif ART in secs:
                 secs.remove(ART)
                 secs.insert(0, ART)
-            if hot:
+            names = {outlet(r["source"]) for r in its if r["source"] != "ترند جوجل"}
+            arab = any(re.search("[\u0600-\u06ff]", r["title"]) for r in its)
+            buzz = arab and (len(names) >= 3 or any(BUZZ.search(r["title"]) or r["section"] == TREND and not r["trend"] for r in its))
+            if hot or buzz:
                 secs.append(TREND)
             secs = secs or [TREND]
             out.append({"id": sid, "title": its[0]["title"], "link": its[0]["link"], "ts": last["ts"], "seen": max(r["seen"] for r in its),
                         "dated": bool(last["dated"]), "sections": secs,
                         "trend": hot["trend"] if hot else "", "hits": (hot["hits"] or 0) if hot else 0,
+                        "buzz": bool(buzz), "outlets": len(names) or 1,
                         "sources": links, "status": its[0]["status"], "fresh": any(r["fresh"] for r in its)})
         out.sort(key=lambda x: x["ts"], reverse=True)
         return out
@@ -800,7 +822,7 @@ class Engine:
                 alerts.append({"id": r["id"], "title": r["title"], "source": r["sources"][0]["source"]})
             if text and text not in norm(" ".join([r["title"], r["trend"]] + [s["source"] for s in r["sources"]])):
                 continue
-            if multi and sum(s["source"] != "ترند جوجل" for s in r["sources"]) < 2:
+            if multi and r["outlets"] < 2:
                 continue
             if only == "watch" and not (r["watch"] or r["urgent"]):
                 continue
@@ -811,7 +833,7 @@ class Engine:
                 continue
             res.append(r)
         if g("section") == TREND:
-            res.sort(key=lambda r: -r["hits"])
+            res.sort(key=lambda r: (-r["hits"], -r["outlets"], -r["ts"]))
         bad = [n for n, h in self.health.items() if not h["ok"]]
         return {"items": res[:300], "total": len(res), "counts": counts, "alerts": alerts[:20], "busy": self.busy,
                 "last": self.last, "bad": len(bad), "minutes": self.cfg.d.get("minutes", 5)}
