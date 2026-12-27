@@ -403,7 +403,7 @@ def headlines(page, base):
         except ValueError:
             continue
         txt, ts = split_date(txt)
-        if link in seen or len(urllib.parse.urlsplit(link).path) < 6 or not 25 <= len(txt) <= 220 or len(txt.split()) < 5 or PROMO.search(txt):
+        if link in seen or len(urllib.parse.urlsplit(link).path) < 6 or not 25 <= len(txt) <= 220 or len(txt.split()) < 5 or PROMO.search(txt) or "/matches/" in link:
             continue
         seen.add(link)
         out.append({"title": txt, "link": link, "ts": ts})
@@ -558,8 +558,8 @@ class Store:
             CREATE TABLE IF NOT EXISTS drafts(story INTEGER PRIMARY KEY, body TEXT, done INTEGER);
             CREATE INDEX IF NOT EXISTS i_story ON items(story); CREATE INDEX IF NOT EXISTS i_ts ON items(ts);""")
             self.db.commit()
-            for i, t in self.db.execute("SELECT id,title FROM items WHERE source='AP News'").fetchall():
-                if PROMO.search(t):
+            for i, t in self.db.execute("SELECT id,title FROM items WHERE source='AP News' OR link LIKE '%filgoal.com/matches/%'").fetchall():
+                if PROMO.search(t) or self.db.execute("SELECT 1 FROM items WHERE id=? AND link LIKE '%/matches/%'", (i,)).fetchone():
                     self.db.execute("DELETE FROM items WHERE id=?", (i,))
             self.db.commit()
         self.index()
