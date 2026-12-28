@@ -885,7 +885,7 @@ class Engine:
         return {"message": f"اتضاف. لقيت {len(items)} خبر"}
 
 
-ASSETS = {"/assets/logo.png": "image/png", "/assets/icon.png": "image/png", "/assets/mediabunny.js": "text/javascript; charset=utf-8", "/assets/video.js": "text/javascript; charset=utf-8", "/assets/frames.js": "text/javascript; charset=utf-8", "/assets/studio.js": "text/javascript; charset=utf-8"}
+ASSETS = {"/assets/logo.png": "image/png", "/assets/icon.png": "image/png", "/assets/mediabunny.js": "text/javascript; charset=utf-8", "/assets/video.js": "text/javascript; charset=utf-8", "/assets/stick.js": "text/javascript; charset=utf-8", "/assets/frames.js": "text/javascript; charset=utf-8", "/assets/studio.js": "text/javascript; charset=utf-8"}
 ASSETS.update({f"/assets/readex-pro-{s}-{w}-normal.woff2": "font/woff2" for s in ("arabic", "latin") for w in (500, 700)})
 
 

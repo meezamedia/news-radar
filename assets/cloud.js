@@ -9,7 +9,9 @@ function matcher(words){const l=words.map(w=>{const n=norm(w).replace(/\s+/g,' '
 let data=null,at=0;
 const read=(k,d)=>{try{return JSON.parse(localStorage['radar.'+page+'.'+k])??d}catch{return d}};
 const write=(k,v)=>{try{localStorage['radar.'+page+'.'+k]=JSON.stringify(v)}catch{throw Error('مساحة المتصفح مليانة أو التصفح خاص، وما قدرتش أحفظ')}};
-async function news(force){if(data&&!force&&Date.now()-at<120000)return data;let r;try{r=await fetch('news.json?t='+Math.floor(Date.now()/60000),{cache:'no-store'});if(!r.ok)throw 0;data=await r.json();at=Date.now()}catch{if(!data)throw Error('ما قدرتش أجيب الأخبار. اتأكد من الإنترنت')}return data}
+async function news(force){if(data&&!force&&Date.now()-at<120000)return data;let r;try{r=await fetch('news.json?t='+Math.floor(Date.now()/60000),{cache:'no-store'});if(!r.ok)throw 0;data=await r.json();at=Date.now();newer(data.build)}catch{if(!data)throw Error('ما قدرتش أجيب الأخبار. اتأكد من الإنترنت')}return data}
+/* لو الموبايل فاتح نسخة قديمة، نحمّل الجديدة لوحدها */
+function newer(b){if(!b||!window.BUILD||b===window.BUILD)return;let tried;try{tried=sessionStorage.tried;}catch{}if(tried===b)return;if(tab!=='news'||Videos.busy)return toast('فيه تحديث جديد للأداة. هيتحمّل لما ترجع لصفحة الأخبار');try{sessionStorage.tried=b}catch{}location.replace(location.pathname+'?v='+b)}
 const words=d=>({watch:read('watch',d.watch),urgent:read('urgent',d.urgent)});
 /* الخبر المختار بيتحفظ كامل عشان ما يضيعش لما يخرج من آخر الأخبار */
 const prune=m=>{const old=Date.now()-6048e5;for(const k in m)if(m[k].s==='rejected'&&m[k].t<old)delete m[k];return m};

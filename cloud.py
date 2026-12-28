@@ -29,13 +29,15 @@ shutil.copytree(os.path.join(radar.HERE, "assets"), os.path.join(out, "assets"))
 with open(os.path.join(radar.HERE, "index.html"), encoding="utf-8") as f:
     page = f.read()
 page = page.replace("<!--cloud-->", '<script src="assets/cloud.js"></script>').replace("<head>", '<head><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">', 1)
-for name in ("cloud.js", "studio.js", "frames.js", "video.js"):  # عشان المتصفح ياخد آخر نسخة على طول
+for name in ("cloud.js", "studio.js", "stick.js", "frames.js", "video.js"):  # عشان المتصفح ياخد آخر نسخة على طول
     with open(os.path.join(radar.HERE, "assets", name), "rb") as f:
         page = page.replace(f'src="assets/{name}"', f'src="assets/{name}?v={hashlib.sha1(f.read()).hexdigest()[:8]}"')
+build = hashlib.sha1(page.encode()).hexdigest()[:10]
+page = page.replace("<head>", f'<head><script>window.BUILD="{build}"</script>', 1)
 with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as f:
     f.write(page)
 src = [{"name": s["name"], "section": s["section"], "home": s["home"], "health": E.health.get(s["name"])} for s in E.cfg.sources()]
 with open(os.path.join(out, "news.json"), "w", encoding="utf-8") as f:
-    json.dump({"at": time.time(), "items": items, "sources": src, "sections": E.cfg.d["sections"],
+    json.dump({"at": time.time(), "build": build, "items": items, "sources": src, "sections": E.cfg.d["sections"],
                "watch": E.cfg.d["watch"], "urgent": E.cfg.d["urgent"]}, f, ensure_ascii=False, separators=(",", ":"))
 print("أخبار:", len(items))
