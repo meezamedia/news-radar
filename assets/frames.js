@@ -71,4 +71,4 @@ async function setPage(){o=base();own=null;try{o={...o,...JSON.parse(localStorag
 const toCanvas=i=>{const k=Math.min(1,1080/i.width),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d',{willReadFrequently:true}).drawImage(i,0,0,c.width,c.height);return c};
 async function readOwn(f){const u=URL.createObjectURL(f);try{const c=toCanvas(await img(u));if(c.getContext('2d').getImageData(c.width>>1,c.height>>1,1,1).data[3]>250)throw Error('الإطار لازم يكون PNG ونصه شفاف عشان الصورة تبان من تحته');return c}finally{URL.revokeObjectURL(u)}}
 function as(o2,own2,f){const a=o,b=own;o=o2;own=own2;try{return f({paint,dims,cells,place})}finally{o=a;own=b}}
-return{setPage:safe(setPage),show:()=>sync(),as,readOwn,toCanvas,theme:p=>THEME[p],ready:async p=>{if(!logos[p])logos[p]=await img(THEME[p].logo)}}})();
+return{lay:n=>LAY[n]||LAY[1],setPage:safe(setPage),show:()=>sync(),as,readOwn,toCanvas,theme:p=>THEME[p],ready:async p=>{if(!logos[p])logos[p]=await img(THEME[p].logo)}}})();
