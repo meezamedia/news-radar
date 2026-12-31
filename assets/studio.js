@@ -11,7 +11,7 @@ const boot=Promise.all([img('assets/logo.png').then(i=>logo=i),img('assets/icon.
  ...[500,700].flatMap(w=>[document.fonts.load(`${w} 40px RubikP`,'خبر'),document.fonts.load(`${w} 40px RubikP`,'News 24')]),
  ...[600,700].flatMap(w=>[document.fonts.load(`${w} 40px CairoP`,'خبر'),document.fonts.load(`${w} 40px CairoP`,'News 24')]),
  ...[500,700].flatMap(w=>[document.fonts.load(`${w} 40px Readex`,'خبر'),document.fonts.load(`${w} 40px Readex`,'News 24')])]).then(()=>{ready=true;draw()}).catch(e=>toast(e.message));
-const font=(px,w=700)=>{cx.font=`${w} ${px}px ${th().fam}, Tahoma, sans-serif`};
+const font=(px,w=700)=>{cx.font=`${w} ${px}px ${th().fam}, Tahoma, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif`};
 const isLat=t=>/[A-Za-z]/.test(t)&&!/[\u0600-\u06ff]/.test(t);
 
 /* النص: كلمات، وكل كلمة أجزاء عادية أو حمراء */
@@ -189,6 +189,7 @@ function splitReply(t){t=t.replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufe
 function readReply(t){const g=splitReply(t);if(!g)return false;const c=k=>(g[k]||'').trim().replace(/\*\*/g,'*');
  kind=/عاجل/.test(c('النوع'))?'urgent':/اقتباس/.test(c('النوع'))?'quote':'news';$('#head').value=c('العنوان');const s=k=>{const v=c(k).replace(/\*/g,'');return/^\(|^(فاضي|فاضية|لا يوجد|-+)$/.test(v)?'':v};$('#small').value=s('السطر الصغير');$('#role').value=s('الصفة');if(page==='scene')$('#punch').value=s('الجملة الصفرا');if(g['الكابشن'])$('#caption').value=(g['الكابشن']||'').trim().replace(/\*\*/g,'');sync();later();return true}
 
+$('#caption').after(Stick.emoji($('#caption')));$('#headl').append(Stick.emoji($('#head')));
 F.forEach(k=>$('#'+k).addEventListener('input',()=>{draw();later()}));$('#dark').oninput=draw;$('#zoom').oninput=()=>{if(P[act])P[act].zoom=+$('#zoom').value;draw()};
 $('#isize').oninput=e=>{if(P[act])P[act].is=+e.target.value;draw()};$('#itilt').oninput=e=>{if(P[act])P[act].tilt=+e.target.value;draw()};
 for(const[q,f]of[['#mix',v=>{mix=v;if(v==='over'&&!act)act=P.length-1}],['#ishape',v=>P[act].shape=v],['#iedge',v=>P[act].edge=v],['#igrip',v=>grip=v]])document.querySelectorAll(q+' button').forEach(b=>b.onclick=()=>{f(b.dataset.v);refresh();flash()});
