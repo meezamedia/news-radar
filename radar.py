@@ -890,6 +890,8 @@ ASSETS.update({f"/assets/readex-pro-{s}-{w}-normal.woff2": "font/woff2" for s in
 
 
 ASSETS["/assets/qrcode.js"] = "text/javascript; charset=utf-8"
+ASSETS["/assets/hevc.js"] = "text/javascript; charset=utf-8"
+ASSETS["/assets/hevc.wasm"] = "application/wasm"
 ASSETS["/assets/touch.png"] = "image/png"
 ASSETS["/assets/estefham-logo.png"] = ASSETS["/assets/scene-logo.png"] = "image/png"
 ASSETS.update({f"/assets/rubik-{s}-{w}-normal.woff2": "font/woff2" for s in ("arabic", "latin") for w in (500, 700)})
